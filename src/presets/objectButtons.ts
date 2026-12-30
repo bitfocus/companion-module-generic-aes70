@@ -8,7 +8,7 @@ import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
 import { OCA_CLASS_NAMES } from '../consts/aes70-constants.js'
 import { ocaClassNameToLabel } from '../utils.js'
-import type { EnumValues } from '../enums.js'
+import { enumChoices, type EnumValues } from '../enums.js'
 import {
 	activeOverrides,
 	dialElement,
@@ -25,6 +25,7 @@ import {
 	type ActiveColors,
 	type DialKind,
 	type StepMode,
+	type StepSettings,
 	type UnitStep,
 } from './consts.js'
 import type { DialScheme } from '../composites.js'
@@ -57,43 +58,44 @@ interface PropertyEntry {
 export type ObjectProperty =
 	| (PropertyEntry & { readonly kind: 'toggle'; readonly activeColors: ActiveColors })
 	| (PropertyEntry & { readonly kind: 'enum' })
-	| (PropertyEntry & {
-			readonly kind: 'dial'
-			readonly dial: DialKind
-			/** Linear unless it says otherwise; a frequency steps by a fraction of an octave. */
-			readonly stepMode?: StepMode
-			/** The step it starts with, or for an octave dial the divisions of an octave. */
-			readonly stepSize: number
-			/** An octave dial's divisions while held; a linear one divides its step by FINE_STEP_DIVISOR. */
-			readonly fineStepSize?: number
-			readonly fine: boolean
-			readonly unit?: string
-			/** The arc's colour, where the property has a conventional one. Otherwise it is drawn plain. */
-			readonly color?: number
-			/** A centred dial's colour below zero, where it should differ from the one above. */
-			readonly colorBelow?: number
-			/** A centred dial's colour at zero, which the arc blends from out to each end. */
-			readonly colorZero?: number
-			/** A value dial's colour scheme. The spectrum ignores `color`. */
-			readonly scheme?: DialScheme
-			/** Other units the label switches to past a threshold, such as Hz to kHz, checked in order. */
-			readonly unitSteps?: readonly UnitStep[]
-			/** Decimal places on the label, where the property wants fewer than VALUE_DECIMAL_PLACES. */
-			readonly decimalPlaces?: number
-			/**
-			 * Rewrites what the button shows, where the stored number isn't what an engineer reads: a
-			 * dynamics slope is set as a fraction but read as the compression ratio it stands for.
-			 * Takes the expression for the value and returns the expression for the line, and only
-			 * changes the label — the dial and the action still work in the property's own units.
-			 */
-			readonly displayAs?: (value: string) => string
-			/**
-			 * The field of a struct property the button reads, where the getter returns a struct rather
-			 * than a bare number: a dynamics threshold arrives as a level and the reference it is
-			 * measured from. The limits still come back as plain numbers beside it.
-			 */
-			readonly field?: string
-	  })
+	| (PropertyEntry &
+			Pick<StepSettings, 'stepInput' | 'octaves'> & {
+				readonly kind: 'dial'
+				readonly dial: DialKind
+				/** Linear unless it says otherwise; a frequency steps by a fraction of an octave. */
+				readonly stepMode?: StepMode
+				/** The step it starts with, or for an octave dial the divisions of an octave. */
+				readonly stepSize: number
+				/** An octave dial's divisions while held; a linear one divides its step by FINE_STEP_DIVISOR. */
+				readonly fineStepSize?: number
+				readonly fine: boolean
+				readonly unit?: string
+				/** The arc's colour, where the property has a conventional one. Otherwise it is drawn plain. */
+				readonly color?: number
+				/** A centred dial's colour below zero, where it should differ from the one above. */
+				readonly colorBelow?: number
+				/** A centred dial's colour at zero, which the arc blends from out to each end. */
+				readonly colorZero?: number
+				/** A value dial's colour scheme. The spectrum ignores `color`. */
+				readonly scheme?: DialScheme
+				/** Other units the label switches to past a threshold, such as Hz to kHz, checked in order. */
+				readonly unitSteps?: readonly UnitStep[]
+				/** Decimal places on the label, where the property wants fewer than VALUE_DECIMAL_PLACES. */
+				readonly decimalPlaces?: number
+				/**
+				 * Rewrites what the button shows, where the stored number isn't what an engineer reads: a
+				 * dynamics slope is set as a fraction but read as the compression ratio it stands for.
+				 * Takes the expression for the value and returns the expression for the line, and only
+				 * changes the label — the dial and the action still work in the property's own units.
+				 */
+				readonly displayAs?: (value: string) => string
+				/**
+				 * The field of a struct property the button reads, where the getter returns a struct rather
+				 * than a bare number: a dynamics threshold arrives as a level and the reference it is
+				 * measured from. The limits still come back as plain numbers beside it.
+				 */
+				readonly field?: string
+			})
 
 export interface ObjectClass<TName extends ObjectClassName = ObjectClassName> {
 	readonly className: TName
@@ -202,7 +204,19 @@ function enumPreset(
 		],
 		feedbacks: [],
 		localVariables: [
-			{ variableType: 'simple', variableName: MAX_VARIABLE, startupValue: last },
+			{
+				variableType: 'simple',
+				variableName: MAX_VARIABLE,
+				startupValue: last,
+				input: {
+					type: 'dropdown',
+					label: 'Last value to step to',
+					// Not the first, which would leave the dial nowhere to go
+					choices: enumChoices(values)
+						.filter(({ id }) => id !== first)
+						.sort((a, b) => a.id - b.id),
+				},
+			},
 			{
 				variableType: 'feedback',
 				variableName: VALUE_VARIABLE,

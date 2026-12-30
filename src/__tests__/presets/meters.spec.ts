@@ -76,7 +76,20 @@ describe('meter presets', () => {
 			localVariables: [
 				// The NAM's level sensors report -126..0, and a level is metered in its top 60 dB. Editable on
 				// the button, for a device or a use that wants more or less of it
-				{ variableType: 'simple', variableName: 'meter_min', startupValue: -60 },
+				{
+					variableType: 'simple',
+					variableName: 'meter_min',
+					startupValue: -60,
+					input: {
+						type: 'number',
+						label: 'Bottom of the meter (dB)',
+						description: "The device's own minimum is used where it is higher.",
+						min: -144,
+						max: -1,
+						step: 1,
+						range: true,
+					},
+				},
 				{
 					variableType: 'feedback',
 					variableName: 'level',
@@ -184,7 +197,7 @@ describe('meter presets', () => {
 			expect(floor, meter.className).toEqual(
 				meter.floor === undefined
 					? undefined
-					: { variableType: 'simple', variableName: 'meter_min', startupValue: meter.floor },
+					: expect.objectContaining({ variableType: 'simple', startupValue: meter.floor }),
 			)
 			// The limits follow the reading, unless the class says where its getter puts them
 			const [minIndex, maxIndex] = meter.limits ?? [1, 2]

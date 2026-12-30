@@ -2,6 +2,7 @@ import type {
 	CompanionLayeredButtonPresetDefinition,
 	CompanionPresetDefinitions,
 	CompanionPresetGroup,
+	CompanionPresetLocalVariableInputField,
 } from '@companion-module/base'
 import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
@@ -148,6 +149,16 @@ const METER_DECIMAL_PLACES = 1
 const METER_LEVEL_VARIABLE = 'level'
 /** The bottom of the bar, for a class with a floor. */
 const METER_MIN_VARIABLE = 'meter_min'
+/** Only the signal level classes have a floor, so it is always in dB. */
+const METER_MIN_INPUT: CompanionPresetLocalVariableInputField = {
+	type: 'number',
+	label: 'Bottom of the meter (dB)',
+	description: "The device's own minimum is used where it is higher.",
+	min: -144,
+	max: -1,
+	step: 1,
+	range: true,
+}
 
 /**
  * An expression for a meter's label: the object's role path, then its reading below, once it is known,
@@ -219,7 +230,14 @@ function meterPreset(meter: MeterClass, rolePath: string): CompanionLayeredButto
 		localVariables: [
 			...(meter.floor === undefined
 				? []
-				: [{ variableType: 'simple' as const, variableName: METER_MIN_VARIABLE, startupValue: meter.floor }]),
+				: [
+						{
+							variableType: 'simple' as const,
+							variableName: METER_MIN_VARIABLE,
+							startupValue: meter.floor,
+							input: METER_MIN_INPUT,
+						},
+					]),
 			{
 				variableType: 'feedback',
 				variableName: METER_LEVEL_VARIABLE,

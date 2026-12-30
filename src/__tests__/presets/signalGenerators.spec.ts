@@ -71,7 +71,7 @@ describe('signal generator presets', () => {
 				isExpression: true,
 				value: 'log(max(0.001, $(local:value).values[0]))',
 			})
-			expect(preset.localVariables?.slice(0, 2), property).toEqual([
+			expect(preset.localVariables?.slice(0, 2), property).toMatchObject([
 				{ variableType: 'simple', variableName: 'step_divisions', startupValue: 3 },
 				{ variableType: 'simple', variableName: 'step_divisions_fine', startupValue: 24 },
 			])
@@ -132,7 +132,7 @@ describe('signal generator presets', () => {
 					value: `\`${property === 'Waveform' ? 'Waveform' : 'Sweep Type'}\\n\${$(local:label)}\``,
 				},
 			})
-			expect(preset.localVariables?.[0], property).toEqual({
+			expect(preset.localVariables?.[0], property).toMatchObject({
 				variableType: 'simple',
 				variableName: 'max_value',
 				startupValue: last,

@@ -2,11 +2,13 @@ import {
 	combineRgb,
 	createModuleLogger,
 	type CompanionPresetLocalVariable,
+	type CompanionPresetLocalVariableInputField,
 	type CompanionGraphicsElementValue,
 	type CompanionLayeredButtonPresetDefinition,
 	type CompanionPresetDefinitions,
 	type CompanionPresetFeedbackStyleOverride,
 	type CompanionPresetGroup,
+	type DropdownChoice,
 	type SomeButtonGraphicsElement,
 } from '@companion-module/base'
 import type ModuleInstance from '../main.js'
@@ -113,14 +115,34 @@ export function activeOverrides(colors: ActiveColors): CompanionPresetFeedbackSt
 /** What `step_size` is divided by while the dial is held, for fine control. */
 export const FINE_STEP_DIVISOR = 10
 
+const STEP_SIZE_LABEL = 'Step size'
+
 /** A step of 1, or a tenth of that while held. */
 export const DEFAULT_STEPS = { stepSize: 1, fine: true } as const
 
+/** The same steps for a gain or level, with an input that says so. */
+export const DECIBEL_STEPS = {
+	...DEFAULT_STEPS,
+	stepInput: { type: 'number', label: `${STEP_SIZE_LABEL} (dB)`, min: 0.1, max: 12, step: 0.5 },
+} as const satisfies Partial<StepSettings>
+
 /**
- * A step of 10, so the fine step is still a whole number. A fractional step would be truncated when
- * aes70 encodes the integer, so a step_size that isn't a multiple of 10 makes fine mode uneven.
+ * The steps an integer dial offers. A fractional step would be truncated when aes70 encodes the
+ * integer, so each is a multiple of FINE_STEP_DIVISOR, which keeps the fine step a whole number.
  */
-export const INTEGER_STEPS = { stepSize: FINE_STEP_DIVISOR, fine: true } as const
+const INTEGER_STEP_CHOICES = [
+	{ id: 10, label: '10' },
+	{ id: 20, label: '20' },
+	{ id: 50, label: '50' },
+	{ id: 100, label: '100' },
+] as const satisfies DropdownChoice<number>[]
+
+/** A step of 10, or 1 while held. */
+export const INTEGER_STEPS = {
+	stepSize: INTEGER_STEP_CHOICES[0].id,
+	fine: true,
+	stepInput: { type: 'dropdown', label: STEP_SIZE_LABEL, choices: [...INTEGER_STEP_CHOICES] },
+} as const satisfies Partial<StepSettings>
 
 /**
  * How a turn moves the value: by a fixed amount, by a ratio of it, which multiplies instead of
@@ -154,8 +176,20 @@ const RANGE_DIVISIONS_VARIABLE = 'range_divisions'
  */
 const RATIO_FLOOR = 0.001
 
+/** The divisions of a doubling a ratio dial offers, and the finer ones it adds while held. */
+const DIVISIONS = [1, 2, 3, 6, 12, 24] as const
+const FINE_DIVISIONS = [...DIVISIONS, 48] as const
+
 /** A third of a doubling per detent, a twenty-fourth while the dial is held. */
-export const RATIO_STEPS = { stepMode: 'ratio', stepSize: 3, fineStepSize: 24, fine: true } as const
+export const RATIO_STEPS = {
+	stepMode: 'ratio',
+	stepSize: DIVISIONS[2],
+	fineStepSize: FINE_DIVISIONS[5],
+	fine: true,
+} as const
+
+/** The same steps for a frequency, where a doubling is an octave. */
+export const OCTAVE_STEPS = { ...RATIO_STEPS, octaves: true } as const
 
 /** A 25th of the device's range per detent, a 250th while the dial is held. */
 export const RANGE_STEPS = { stepMode: 'range', stepSize: 25, fine: true } as const
@@ -176,24 +210,88 @@ export interface StepSettings {
 	readonly fineStepSize?: number
 	/** Whether holding the dial takes a smaller step. */
 	readonly fine: boolean
+	/**
+	 * The field a linear dial's step is edited with. Left out for any positive number, as suits a
+	 * property whose scale is up to the device, or null for a step that isn't worth offering.
+	 */
+	readonly stepInput?: CompanionPresetLocalVariableInputField | null
+	/** Whether a ratio dial's doublings are octaves, which its choices are then labelled in. */
+	readonly octaves?: boolean
 }
 
-/** The local variables that tune `steps`, for the button to carry. */
+/** For a linear dial that names no input of its own: its units, and so a sensible step, vary by device. */
+const PLAIN_STEP_INPUT: CompanionPresetLocalVariableInputField = {
+	type: 'number',
+	label: STEP_SIZE_LABEL,
+	min: 0.001,
+	max: 1000,
+}
+
+/** Choices for a ratio dial's divisions, labelled by what a detent does to the value: `1/3 octave (×1.26)`. */
+function divisionChoices(divisions: readonly number[], octaves = false): DropdownChoice<number>[] {
+	return divisions.map((id) => {
+		const factor = `×${Number((2 ** (1 / id)).toFixed(2))}`
+		return { id, label: octaves ? `${id === 1 ? '1' : `1/${id}`} octave (${factor})` : factor }
+	})
+}
+
+/**
+ * The local variables that tune `steps`, for the button to carry, each with the field it is edited with
+ * on a linked preset. The fields keep out the zero and negative steps that steppedValue ignores.
+ */
 export function stepVariables(steps: StepSettings): CompanionPresetLocalVariable<OcaModuleTypes['feedbacks']>[] {
 	if (steps.stepMode === 'ratio') {
 		return [
-			{ variableType: 'simple', variableName: DIVISIONS_VARIABLE, startupValue: steps.stepSize },
+			{
+				variableType: 'simple',
+				variableName: DIVISIONS_VARIABLE,
+				startupValue: steps.stepSize,
+				input: { type: 'dropdown', label: 'Step', choices: divisionChoices(DIVISIONS, steps.octaves) },
+			},
 			{
 				variableType: 'simple',
 				variableName: DIVISIONS_FINE_VARIABLE,
 				startupValue: steps.fineStepSize ?? steps.stepSize,
+				input: {
+					type: 'dropdown',
+					label: 'Step while held',
+					choices: divisionChoices(FINE_DIVISIONS, steps.octaves),
+				},
 			},
 		]
 	}
 	if (steps.stepMode === 'range') {
-		return [{ variableType: 'simple', variableName: RANGE_DIVISIONS_VARIABLE, startupValue: steps.stepSize }]
+		return [
+			{
+				variableType: 'simple',
+				variableName: RANGE_DIVISIONS_VARIABLE,
+				startupValue: steps.stepSize,
+				input: {
+					type: 'number',
+					label: 'Detents across the full range',
+					...(steps.fine ? { description: `Holding the dial takes ${FINE_STEP_DIVISOR} times as many.` } : {}),
+					min: 1,
+					max: 1000,
+					step: 1,
+					asInteger: true,
+				},
+			},
+		]
 	}
-	return [{ variableType: 'simple', variableName: STEP_SIZE_VARIABLE, startupValue: steps.stepSize }]
+	const { stepInput = PLAIN_STEP_INPUT } = steps
+	return [
+		{
+			variableType: 'simple',
+			variableName: STEP_SIZE_VARIABLE,
+			startupValue: steps.stepSize,
+			...(stepInput && {
+				input: {
+					...stepInput,
+					...(steps.fine ? { description: `Divided by ${FINE_STEP_DIVISOR} while the dial is held.` } : {}),
+				},
+			}),
+		},
+	]
 }
 
 /**
@@ -202,6 +300,10 @@ export function stepVariables(steps: StepSettings): CompanionPresetLocalVariable
  * ways: stepping up and back down again returns the value it started from, where a rounded ratio
  * would drift. A range dial adds or takes away `(max - min) / divisions`, worked out afresh on every
  * turn from the limits read alongside the value.
+ *
+ * A step variable that isn't a positive number leaves the value where it is. The button's variables can
+ * be set to anything, and unguarded a division by zero went straight to the limit, while a negative step
+ * ran away from the one limit each direction is clamped to, and so past the other.
  */
 export function steppedValue(
 	steps: StepSettings,
@@ -220,21 +322,22 @@ export function steppedValue(
 		// and either way a value too near zero to multiply starts again from the floor.
 		const [grow, shrink] = direction === 'up' ? [`* ${factor}`, `/ ${factor}`] : [`/ ${factor}`, `* ${factor}`]
 		const escape = direction === 'up' ? RATIO_FLOOR : -RATIO_FLOOR
-		return (
+		const stepped =
 			`${value} >= ${RATIO_FLOOR} ? ${value} ${grow} : ` +
 			`(${value} <= ${-RATIO_FLOOR} ? ${value} ${shrink} : ${escape})`
-		)
+		return `${divisions} > 0 ? (${stepped}) : ${value}`
 	}
 	if (steps.stepMode === 'range') {
 		const divisions = steps.fine
 			? `($(this:active) ? $(local:${RANGE_DIVISIONS_VARIABLE}) * ${FINE_STEP_DIVISOR} : $(local:${RANGE_DIVISIONS_VARIABLE}))`
 			: `$(local:${RANGE_DIVISIONS_VARIABLE})`
-		return `${value} ${direction === 'up' ? '+' : '-'} (${max} - ${min}) / ${divisions}`
+		const stepped = `${value} ${direction === 'up' ? '+' : '-'} (${max} - ${min}) / ${divisions}`
+		return `$(local:${RANGE_DIVISIONS_VARIABLE}) > 0 ? ${stepped} : ${value}`
 	}
 	const size = steps.fine
 		? `($(this:active) ? $(local:${STEP_SIZE_VARIABLE}) / ${FINE_STEP_DIVISOR} : $(local:${STEP_SIZE_VARIABLE}))`
 		: `$(local:${STEP_SIZE_VARIABLE})`
-	return `${value} ${direction === 'up' ? '+' : '-'} ${size}`
+	return `$(local:${STEP_SIZE_VARIABLE}) > 0 ? ${value} ${direction === 'up' ? '+' : '-'} ${size} : ${value}`
 }
 
 /**

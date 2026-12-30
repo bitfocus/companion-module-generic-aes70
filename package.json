@@ -33,6 +33,7 @@
 		"ws": "^8.23.4"
 	},
 	"devDependencies": {
+		"@companion-app/expressions": "1.1.1",
 		"@companion-module/tools": "^3.2.2",
 		"@types/node": "^26.6.12",
 		"@types/ws": "^8.18.2",

@@ -2,7 +2,7 @@ import { combineRgb, type CompanionPresetDefinitions, type CompanionPresetGroup 
 import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
 import { OCA_CLASS_NAMES } from '../consts/aes70-constants.js'
-import { DEFAULT_STEPS, DIAL_COLORS, HERTZ, RANGE_STEPS, RATIO_STEPS } from './consts.js'
+import { DECIBEL_STEPS, DEFAULT_STEPS, DIAL_COLORS, HERTZ, OCTAVE_STEPS, RANGE_STEPS } from './consts.js'
 import { objectGroups, type ObjectClass, type ObjectProperty } from './objectButtons.js'
 
 /** The filter classes with a preset group each. The curve classes are left out: FIR, polynomial and
@@ -34,12 +34,19 @@ export const EQ_CLASSES: readonly ObjectClass<EqClassName>[] = [
 				color: DIAL_COLORS.frequency,
 				// Red low to violet high, like the spectrum a frequency is named for
 				scheme: 'spectrum',
-				...RATIO_STEPS,
+				...OCTAVE_STEPS,
 			},
 			{ property: 'Passband', kind: 'enum' },
 			{ property: 'Shape', kind: 'enum' },
 			// Filter orders are small whole numbers, so a step of 10 would jump past every one of them
-			{ property: 'Order', kind: 'dial', dial: 'value', stepSize: 1, fine: false },
+			{
+				property: 'Order',
+				kind: 'dial',
+				dial: 'value',
+				stepSize: 1,
+				fine: false,
+				stepInput: { type: 'number', label: 'Step size', min: 1, max: 8, step: 1, asInteger: true },
+			},
 			{ property: 'Parameter', kind: 'dial', dial: 'centred', ...DEFAULT_STEPS },
 		],
 	},
@@ -55,7 +62,7 @@ export const EQ_CLASSES: readonly ObjectClass<EqClassName>[] = [
 				color: DIAL_COLORS.frequency,
 				// Red low to violet high, like the spectrum a frequency is named for
 				scheme: 'spectrum',
-				...RATIO_STEPS,
+				...OCTAVE_STEPS,
 			},
 			{ property: 'Shape', kind: 'enum' },
 			// Narrowest at the minimum, opening out symmetrically as it widens. Stepped by a share of the
@@ -84,7 +91,7 @@ export const EQ_CLASSES: readonly ObjectClass<EqClassName>[] = [
 				colorZero: DIAL_COLORS.unity,
 				// A tenth of a dB is as fine as a gain is ever read
 				decimalPlaces: 1,
-				...DEFAULT_STEPS,
+				...DECIBEL_STEPS,
 			},
 			{ property: 'ShapeParameter', kind: 'dial', dial: 'value', ...DEFAULT_STEPS },
 		],

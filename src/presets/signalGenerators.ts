@@ -2,7 +2,7 @@ import { combineRgb, type CompanionPresetDefinitions, type CompanionPresetGroup 
 import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
 import { OCA_CLASS_NAMES } from '../consts/aes70-constants.js'
-import { DEFAULT_STEPS, DIAL_COLORS, HERTZ, RATIO_STEPS, SECONDS } from './consts.js'
+import { DECIBEL_STEPS, DIAL_COLORS, HERTZ, OCTAVE_STEPS, RATIO_STEPS, SECONDS } from './consts.js'
 import { objectGroups, type ObjectClass, type ObjectProperty } from './objectButtons.js'
 
 /** The generator classes with a preset group each. */
@@ -24,7 +24,7 @@ const FREQUENCY = {
 	...HERTZ,
 	color: DIAL_COLORS.frequency,
 	scheme: 'spectrum',
-	...RATIO_STEPS,
+	...OCTAVE_STEPS,
 } as const satisfies Omit<Extract<ObjectProperty, { kind: 'dial' }>, 'property'>
 
 export const SIGNAL_GENERATOR_CLASSES: readonly ObjectClass<SignalGeneratorClassName>[] = [
@@ -46,7 +46,7 @@ export const SIGNAL_GENERATOR_CLASSES: readonly ObjectClass<SignalGeneratorClass
 				color: DIAL_COLORS.gain,
 				colorZero: DIAL_COLORS.unity,
 				colorBelow: DIAL_COLORS.cut,
-				...DEFAULT_STEPS,
+				...DECIBEL_STEPS,
 			},
 			// The tone, or the two ends of a sweep
 			{ property: 'Frequency1', ...FREQUENCY },

@@ -89,7 +89,7 @@ describe('equaliser presets', () => {
 		// OcaParametricEQShape runs 0 to 12, and the getter returns no limits, so the top comes from the enum.
 		// It is a local variable to lower on the button, since the NAM's filters stop at HighPass (5)
 		expect(preset.localVariables).toEqual([
-			{ variableType: 'simple', variableName: 'max_value', startupValue: 12 },
+			expect.objectContaining({ variableType: 'simple', variableName: 'max_value', startupValue: 12 }),
 			{
 				variableType: 'feedback',
 				variableName: 'value',
@@ -166,7 +166,7 @@ describe('equaliser presets', () => {
 			},
 		})
 		// A third of an octave per detent, a twenty-fourth while the dial is held, both tunable per button
-		expect(preset.localVariables?.slice(0, 2)).toEqual([
+		expect(preset.localVariables?.slice(0, 2)).toMatchObject([
 			{ variableType: 'simple', variableName: 'step_divisions', startupValue: 3 },
 			{ variableType: 'simple', variableName: 'step_divisions_fine', startupValue: 24 },
 		])
@@ -176,12 +176,12 @@ describe('equaliser presets', () => {
 			{
 				isExpression: true,
 				value:
-					'max($(local:value).values[1], $(local:value).values[0] >= 0.001 ? $(local:value).values[0] / pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : ($(local:value).values[0] <= -0.001 ? $(local:value).values[0] * pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : -0.001))',
+					'max($(local:value).values[1], ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions)) > 0 ? ($(local:value).values[0] >= 0.001 ? $(local:value).values[0] / pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : ($(local:value).values[0] <= -0.001 ? $(local:value).values[0] * pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : -0.001)) : $(local:value).values[0])',
 			},
 			{
 				isExpression: true,
 				value:
-					'min($(local:value).values[2], $(local:value).values[0] >= 0.001 ? $(local:value).values[0] * pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : ($(local:value).values[0] <= -0.001 ? $(local:value).values[0] / pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : 0.001))',
+					'min($(local:value).values[2], ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions)) > 0 ? ($(local:value).values[0] >= 0.001 ? $(local:value).values[0] * pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : ($(local:value).values[0] <= -0.001 ? $(local:value).values[0] / pow(2, 1 / ($(this:active) ? $(local:step_divisions_fine) : $(local:step_divisions))) : 0.001)) : $(local:value).values[0])',
 			},
 		])
 	})
@@ -222,7 +222,7 @@ describe('equaliser presets', () => {
 			},
 		})
 		// The divisions, tunable per button
-		expect(preset.localVariables?.[0]).toEqual({
+		expect(preset.localVariables?.[0]).toMatchObject({
 			variableType: 'simple',
 			variableName: 'range_divisions',
 			startupValue: 25,
@@ -233,12 +233,12 @@ describe('equaliser presets', () => {
 			{
 				isExpression: true,
 				value:
-					'max($(local:value).values[1], $(local:value).values[0] - ($(local:value).values[2] - $(local:value).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)))',
+					'max($(local:value).values[1], $(local:range_divisions) > 0 ? $(local:value).values[0] - ($(local:value).values[2] - $(local:value).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)) : $(local:value).values[0])',
 			},
 			{
 				isExpression: true,
 				value:
-					'min($(local:value).values[2], $(local:value).values[0] + ($(local:value).values[2] - $(local:value).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)))',
+					'min($(local:value).values[2], $(local:range_divisions) > 0 ? $(local:value).values[0] + ($(local:value).values[2] - $(local:value).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)) : $(local:value).values[0])',
 			},
 		])
 	})

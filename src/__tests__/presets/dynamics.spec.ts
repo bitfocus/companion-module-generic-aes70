@@ -59,7 +59,7 @@ describe('dynamics presets', () => {
 			text: { isExpression: true, value: '`Function\\n${$(local:label)}`' },
 		})
 		// OcaDynamicsFunction runs None(0) to Gate(4), and an enum always steps one at a time
-		expect(preset.localVariables?.[0]).toEqual({ variableType: 'simple', variableName: 'max_value', startupValue: 4 })
+		expect(preset.localVariables?.[0]).toMatchObject({ variableName: 'max_value', startupValue: 4 })
 		const turns = [preset.steps[0]?.rotate_left?.[0], preset.steps[0]?.rotate_right?.[0]] as PresetEntry[]
 		expect(turns.map((action) => action.options.value_Function)).toEqual([
 			{ isExpression: true, value: 'max(0, $(local:value) - 1)' },
@@ -94,7 +94,7 @@ describe('dynamics presets', () => {
 			const preset = presets[`dyn_OcaDynamics_COMP/1_${property}`]
 			if (preset?.type !== 'layered') throw new Error(`No layered ${property} preset`)
 			// A third of a doubling per detent, a twenty-fourth while held, both tunable per button
-			expect(preset.localVariables?.slice(0, 2), property).toEqual([
+			expect(preset.localVariables?.slice(0, 2), property).toMatchObject([
 				{ variableType: 'simple', variableName: 'step_divisions', startupValue: 3 },
 				{ variableType: 'simple', variableName: 'step_divisions_fine', startupValue: 24 },
 			])
@@ -209,7 +209,7 @@ describe('dynamics presets', () => {
 		})
 		// A bounded fraction, so it steps a flat part of its range rather than by proportion, and the
 		// device is still set in slope: only the label is converted
-		expect(preset.localVariables?.[0]).toEqual({
+		expect(preset.localVariables?.[0]).toMatchObject({
 			variableType: 'simple',
 			variableName: 'step_size',
 			startupValue: 0.05,

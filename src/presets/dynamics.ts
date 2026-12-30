@@ -2,7 +2,7 @@ import { combineRgb, type CompanionPresetDefinitions, type CompanionPresetGroup 
 import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
 import { OCA_CLASS_NAMES } from '../consts/aes70-constants.js'
-import { DEFAULT_STEPS, DIAL_COLORS, RATIO_STEPS, SECONDS, rounded } from './consts.js'
+import { DECIBEL_STEPS, DEFAULT_STEPS, DIAL_COLORS, RATIO_STEPS, SECONDS, rounded } from './consts.js'
 import { objectGroups, type ObjectClass, type ObjectProperty } from './objectButtons.js'
 
 /**
@@ -63,7 +63,7 @@ export const DYNAMICS_CLASSES: readonly ObjectClass<DynamicsClassName>[] = [
 				color: DIAL_COLORS.gain,
 				colorZero: DIAL_COLORS.unity,
 				colorBelow: DIAL_COLORS.cut,
-				...DEFAULT_STEPS,
+				...DECIBEL_STEPS,
 			},
 			// Deprecated in AES70 in favour of Slope, but still implemented by devices, and shown the
 			// same way so the two read alike where a device has both
@@ -109,7 +109,7 @@ export const DYNAMICS_CLASSES: readonly ObjectClass<DynamicsClassName>[] = [
 				color: DIAL_COLORS.gain,
 				colorZero: DIAL_COLORS.unity,
 				colorBelow: DIAL_COLORS.cut,
-				...DEFAULT_STEPS,
+				...DECIBEL_STEPS,
 			},
 			{
 				property: 'DynamicGainFloor',
@@ -120,7 +120,7 @@ export const DYNAMICS_CLASSES: readonly ObjectClass<DynamicsClassName>[] = [
 				color: DIAL_COLORS.gain,
 				colorZero: DIAL_COLORS.unity,
 				colorBelow: DIAL_COLORS.cut,
-				...DEFAULT_STEPS,
+				...DECIBEL_STEPS,
 			},
 			{ property: 'KneeParameter', kind: 'dial', dial: 'value', ...DEFAULT_STEPS },
 			// Slope replaces the deprecated Ratio, and is a bounded fraction rather than a count: a
@@ -133,6 +133,7 @@ export const DYNAMICS_CLASSES: readonly ObjectClass<DynamicsClassName>[] = [
 				color: DIAL_COLORS.ratio,
 				stepSize: 0.05,
 				fine: true,
+				stepInput: { type: 'number', label: 'Step size', min: 0.01, max: 0.5, step: 0.01 },
 				displayAs: slopeAsRatio,
 			},
 		] satisfies readonly ObjectProperty[],

@@ -13,13 +13,14 @@ import {
 	classGroups,
 	dialElement,
 	dialScale,
+	DECIBEL_STEPS,
 	DEFAULT_STEPS,
 	DIAL_COLORS,
 	HERTZ,
 	INTEGER_STEPS,
 	RANGE_STEPS,
 	SECONDS,
-	RATIO_STEPS,
+	OCTAVE_STEPS,
 	labelElements,
 	numberWithUnit,
 	stepVariables,
@@ -28,6 +29,7 @@ import {
 	VALUE_DECIMAL_PLACES,
 	type DialKind,
 	type StepMode,
+	type StepSettings,
 	type UnitStep,
 } from './consts.js'
 import type { DialScheme } from '../composites.js'
@@ -53,7 +55,7 @@ export type RotaryClassName =
  * A class whose objects each get a dial that steps a number property down and up. The property's
  * getter must return its limits along with it, as `[value, min, max]`: the steps are clamped to them.
  */
-export interface RotaryClass {
+export interface RotaryClass extends Pick<StepSettings, 'stepInput' | 'octaves'> {
 	readonly className: RotaryClassName
 	/** The number property stepped. */
 	readonly property: string
@@ -115,7 +117,7 @@ export const ROTARY_CLASSES: readonly RotaryClass[] = [
 	{
 		className: OCA_CLASS_NAMES.OcaGain,
 		property: 'Gain',
-		...DEFAULT_STEPS,
+		...DECIBEL_STEPS,
 		// Cut and boost either side of unity, like a filter's InBandGain, so the arc reads against 0 dB
 		dial: 'centred',
 		dialColor: DIAL_COLORS.gain,
@@ -139,7 +141,7 @@ export const ROTARY_CLASSES: readonly RotaryClass[] = [
 	{
 		className: OCA_CLASS_NAMES.OcaFrequencyActuator,
 		property: 'Frequency',
-		...RATIO_STEPS,
+		...OCTAVE_STEPS,
 		...VALUE_DIAL,
 		// Red low to violet high, like the spectrum a frequency is named for
 		dialScheme: 'spectrum',
@@ -152,6 +154,8 @@ export const ROTARY_CLASSES: readonly RotaryClass[] = [
 		property: 'Position',
 		stepSize: 1,
 		fine: false,
+		// Skipping positions is rarely wanted
+		stepInput: null,
 		names: 'PositionNames',
 		...VALUE_DIAL,
 	},

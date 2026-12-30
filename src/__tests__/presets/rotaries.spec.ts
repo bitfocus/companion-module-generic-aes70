@@ -85,19 +85,31 @@ describe('rotary presets', () => {
 					// A tenth of step_size while the dial is held.
 					rotate_left: [
 						setGain(
-							'max($(local:range).values[1], $(local:range).values[0] - ($(this:active) ? $(local:step_size) / 10 : $(local:step_size)))',
+							'max($(local:range).values[1], $(local:step_size) > 0 ? $(local:range).values[0] - ($(this:active) ? $(local:step_size) / 10 : $(local:step_size)) : $(local:range).values[0])',
 						),
 					],
 					rotate_right: [
 						setGain(
-							'min($(local:range).values[2], $(local:range).values[0] + ($(this:active) ? $(local:step_size) / 10 : $(local:step_size)))',
+							'min($(local:range).values[2], $(local:step_size) > 0 ? $(local:range).values[0] + ($(this:active) ? $(local:step_size) / 10 : $(local:step_size)) : $(local:range).values[0])',
 						),
 					],
 				},
 			],
 			feedbacks: [],
 			localVariables: [
-				{ variableType: 'simple', variableName: 'step_size', startupValue: 1 },
+				{
+					variableType: 'simple',
+					variableName: 'step_size',
+					startupValue: 1,
+					input: {
+						type: 'number',
+						label: 'Step size (dB)',
+						description: 'Divided by 10 while the dial is held.',
+						min: 0.1,
+						max: 12,
+						step: 0.5,
+					},
+				},
 				{
 					variableType: 'feedback',
 					variableName: 'range',
@@ -209,7 +221,7 @@ describe('rotary presets', () => {
 		const preset = presets['rotary_OcaDelay_AMP/CH0/DLY']
 		if (preset?.type !== 'layered') throw new Error('No layered delay preset')
 
-		expect(preset.localVariables?.[0]).toEqual({
+		expect(preset.localVariables?.[0]).toMatchObject({
 			variableType: 'simple',
 			variableName: 'range_divisions',
 			startupValue: 25,
@@ -219,12 +231,12 @@ describe('rotary presets', () => {
 			{
 				isExpression: true,
 				value:
-					'max($(local:range).values[1], $(local:range).values[0] - ($(local:range).values[2] - $(local:range).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)))',
+					'max($(local:range).values[1], $(local:range_divisions) > 0 ? $(local:range).values[0] - ($(local:range).values[2] - $(local:range).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)) : $(local:range).values[0])',
 			},
 			{
 				isExpression: true,
 				value:
-					'min($(local:range).values[2], $(local:range).values[0] + ($(local:range).values[2] - $(local:range).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)))',
+					'min($(local:range).values[2], $(local:range_divisions) > 0 ? $(local:range).values[0] + ($(local:range).values[2] - $(local:range).values[1]) / ($(this:active) ? $(local:range_divisions) * 10 : $(local:range_divisions)) : $(local:range).values[0])',
 			},
 		])
 		const dial = preset.elements.find((element) => element.id === 'dial')
@@ -309,8 +321,16 @@ describe('rotary presets', () => {
 			),
 		)
 		expect(turnValues).toEqual([
-			{ isExpression: true, value: 'max($(local:range).values[1], $(local:range).values[0] - $(local:step_size))' },
-			{ isExpression: true, value: 'min($(local:range).values[2], $(local:range).values[0] + $(local:step_size))' },
+			{
+				isExpression: true,
+				value:
+					'max($(local:range).values[1], $(local:step_size) > 0 ? $(local:range).values[0] - $(local:step_size) : $(local:range).values[0])',
+			},
+			{
+				isExpression: true,
+				value:
+					'min($(local:range).values[2], $(local:step_size) > 0 ? $(local:range).values[0] + $(local:step_size) : $(local:range).values[0])',
+			},
 		])
 		expect(preset.localVariables?.[0]).toEqual({ variableType: 'simple', variableName: 'step_size', startupValue: 1 })
 	})
@@ -339,7 +359,7 @@ describe('rotary presets', () => {
 		expect(rightTurn).toEqual({
 			isExpression: true,
 			value:
-				'min($(local:range).values[2], (arrayIncludes($(local:names), $(local:names)[0]) ? length($(local:names)) - 1 : $(local:range).values[2]), $(local:range).values[0] + $(local:step_size))',
+				'min($(local:range).values[2], (arrayIncludes($(local:names), $(local:names)[0]) ? length($(local:names)) - 1 : $(local:range).values[2]), $(local:step_size) > 0 ? $(local:range).values[0] + $(local:step_size) : $(local:range).values[0])',
 		})
 	})
 
