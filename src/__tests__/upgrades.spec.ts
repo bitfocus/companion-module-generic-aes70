@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import type { CompanionStaticUpgradeProps, CompanionUpgradeContext } from '@companion-module/base'
+import type {
+	CompanionBonjourService,
+	CompanionStaticUpgradeProps,
+	CompanionUpgradeContext,
+} from '@companion-module/base'
 import { UpgradeScripts } from '../upgrades.js'
 import type { ModuleConfig } from '../config.js'
 
@@ -44,13 +48,57 @@ describe('upgrade scripts', () => {
 	})
 
 	it('leaves every other config field untouched', () => {
-		const upgraded = runUpgrades({ ...baseConfig, bonjourHost: 'device._oca._tcp.local.' })
+		const upgraded = runUpgrades({ ...baseConfig })
 
-		expect(upgraded).toMatchObject({
-			host: '192.168.1.10',
-			port: 65000,
-			protocol: 'tcp',
-			bonjourHost: 'device._oca._tcp.local.',
+		expect(upgraded).toEqual({ ...baseConfig, batchCommands: true })
+	})
+
+	describe('bonjourHost', () => {
+		/** A config as saved before the field returned a service, when it held a `host:port` string. */
+		function savedWith(bonjourHost: string): ModuleConfig {
+			return { ...baseConfig, bonjourHost } as unknown as ModuleConfig
+		}
+
+		// The query only covered TCP when these were saved
+		it('converts a saved host:port string to a TCP service', () => {
+			const upgraded = runUpgrades(savedWith('192.168.1.20:65001'))
+
+			expect(upgraded).toEqual({
+				...baseConfig,
+				batchCommands: true,
+				bonjourHost: {
+					name: '192.168.1.20:65001',
+					fqdn: null,
+					hostname: null,
+					type: 'oca',
+					protocol: 'tcp',
+					host: '192.168.1.20',
+					port: 65001,
+					txt: {},
+				},
+			})
+		})
+
+		it.each(['', '192.168.1.20', '192.168.1.20:abc'])(
+			'converts the unusable value "%s" to null, for Manual',
+			(saved) => {
+				expect(runUpgrades(savedWith(saved))).toEqual({ ...baseConfig, batchCommands: true, bonjourHost: null })
+			},
+		)
+
+		it('leaves a value which is already a service alone', () => {
+			const bonjourHost: CompanionBonjourService = {
+				name: 'Amp',
+				fqdn: 'Amp._oca._udp.local',
+				hostname: 'amp.local',
+				type: 'oca',
+				protocol: 'udp',
+				host: '192.168.1.20',
+				port: 65001,
+				txt: { txtvers: '1' },
+			}
+
+			expect(runUpgrades({ ...baseConfig, bonjourHost })?.bonjourHost).toEqual(bonjourHost)
 		})
 	})
 

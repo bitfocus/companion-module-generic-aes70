@@ -11,10 +11,10 @@ const utilsLogger = createModuleLogger('Generic OCA Utils')
 
 export function handleBonjourHost(config: ModuleConfig): ModuleConfig {
 	if (config.bonjourHost) {
-		config.host = config.bonjourHost.split(':')[0]
-		config.port = Number.parseInt(config.bonjourHost.split(':')[1]) || DEFAULT_PORT
-		config.protocol = 'tcp' // Bonjour only supports TCP
-		utilsLogger.info(`Bonjour device selected: ${config.host}:${config.port}`)
+		config.host = config.bonjourHost.host
+		config.port = config.bonjourHost.port || DEFAULT_PORT
+		config.protocol = config.bonjourHost.protocol || 'tcp'
+		utilsLogger.info(`Bonjour device selected: ${config.host}:${config.port} using ${config.protocol.toUpperCase()}`)
 	}
 	return config
 }

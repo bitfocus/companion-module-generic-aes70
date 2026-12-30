@@ -1,9 +1,9 @@
-import { Regex, type SomeCompanionConfigField } from '@companion-module/base'
+import { type CompanionBonjourService, type SomeCompanionConfigField } from '@companion-module/base'
 
 export const DEFAULT_PORT = 65000
 
 export type ModuleConfig = {
-	bonjourHost?: string
+	bonjourHost?: CompanionBonjourService | null
 	host: string
 	port: number
 	protocol: 'tcp' | 'udp' | 'ws'
@@ -17,13 +17,17 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			id: 'bonjourHost',
 			label: 'Device',
 			width: 6,
+			valueFormat: 'service',
+			// A device can announce both TCP and UDP on the same port, which the default label can't tell apart
+			labelExpression:
+				'`${$(service:name)} (${$(service:protocol) === "udp" ? "UDP" : "TCP"} ${$(service:host)}:${$(service:port)})`',
 		},
 		{
 			type: 'textinput',
 			id: 'host',
 			label: 'Host',
 			width: 8,
-			regex: Regex.HOSTNAME,
+			minLength: 1,
 			isVisibleExpression: `!$(options:bonjourHost)`,
 		},
 		{

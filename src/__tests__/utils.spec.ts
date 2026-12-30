@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { CompanionBonjourService } from '@companion-module/base'
 import { Arguments } from 'aes70/src/controller/arguments.js'
 import { OcaModelDescription } from 'aes70/src/types/OcaModelDescription.js'
 import { OcaMuteState } from 'aes70/src/types/OcaMuteState.js'
@@ -38,20 +39,39 @@ import {
 describe('handleBonjourHost', () => {
 	const manual: ModuleConfig = { host: '10.0.0.5', port: 1234, protocol: 'udp', batchCommands: true }
 
-	it('takes the host and port from the selected Bonjour device, and forces TCP', () => {
-		const config = handleBonjourHost({ ...manual, bonjourHost: '192.168.1.10:65001' })
+	function service(overrides: Partial<CompanionBonjourService> = {}): CompanionBonjourService {
+		return {
+			name: 'Amp',
+			fqdn: 'Amp._oca._tcp.local',
+			hostname: 'amp.local',
+			type: 'oca',
+			protocol: 'tcp',
+			host: '192.168.1.10',
+			port: 65001,
+			txt: {},
+			...overrides,
+		}
+	}
 
-		expect(config).toMatchObject({ host: '192.168.1.10', port: 65001, protocol: 'tcp' })
+	it.each([
+		{ protocol: 'tcp', manualProtocol: 'udp' },
+		{ protocol: 'udp', manualProtocol: 'tcp' },
+	] as const)('takes the host, port and protocol from a selected $protocol service', ({ protocol, manualProtocol }) => {
+		const config = handleBonjourHost({ ...manual, protocol: manualProtocol, bonjourHost: service({ protocol }) })
+
+		expect(config).toMatchObject({ host: '192.168.1.10', port: 65001, protocol })
 	})
 
-	it('falls back to the default AES70 port when the Bonjour address has none or an unusable one', () => {
-		expect(handleBonjourHost({ ...manual, bonjourHost: '192.168.1.10' }).port).toBe(65000)
-		expect(handleBonjourHost({ ...manual, bonjourHost: '192.168.1.10:abc' }).port).toBe(65000)
+	it('falls back to the default AES70 port when the service has no usable one', () => {
+		expect(handleBonjourHost({ ...manual, bonjourHost: service({ port: 0 }) })).toMatchObject({
+			host: '192.168.1.10',
+			port: 65000,
+		})
 	})
 
 	it('leaves a manually configured connection alone when no Bonjour device is selected', () => {
 		expect(handleBonjourHost({ ...manual })).toEqual(manual)
-		expect(handleBonjourHost({ ...manual, bonjourHost: '' })).toMatchObject({
+		expect(handleBonjourHost({ ...manual, bonjourHost: null })).toMatchObject({
 			host: '10.0.0.5',
 			port: 1234,
 			protocol: 'udp',

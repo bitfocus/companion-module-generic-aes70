@@ -4,6 +4,7 @@ import type {
 	CompanionStaticUpgradeScript,
 	CompanionUpgradeContext,
 } from '@companion-module/base'
+import { parseBonjourDeviceValue } from '@companion-module/base'
 import type { ModuleConfig } from './config.js'
 
 export const UpgradeScripts: CompanionStaticUpgradeScript<ModuleConfig>[] = [
@@ -32,5 +33,20 @@ export const UpgradeScripts: CompanionStaticUpgradeScript<ModuleConfig>[] = [
 			updatedActions: [],
 			updatedFeedbacks: [],
 		}
+	},
+
+	/**
+	 * Prior to Companion 5.2 bonjourHost returned a string value. After 5.2 it returns an object with host, port, and protocol properties. This upgrade converts the old string value to the new object value.
+	 */
+	function convert_bonjour_device(
+		_context: CompanionUpgradeContext<ModuleConfig>,
+		props: CompanionStaticUpgradeProps<ModuleConfig, undefined>,
+	): CompanionStaticUpgradeResult<ModuleConfig, undefined> {
+		const config = props.config
+		if (typeof config?.bonjourHost === 'string') {
+			config.bonjourHost = parseBonjourDeviceValue(config.bonjourHost, { type: 'oca', protocol: 'tcp' })
+			return { updatedConfig: config, updatedSecrets: null, updatedActions: [], updatedFeedbacks: [] }
+		}
+		return { updatedConfig: null, updatedSecrets: null, updatedActions: [], updatedFeedbacks: [] }
 	},
 ]
