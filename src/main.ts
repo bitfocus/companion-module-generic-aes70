@@ -1,5 +1,5 @@
-import { InstanceBase, InstanceStatus, SomeCompanionConfigField } from '@companion-module/base'
-import { DEFAULT_PORT, GetConfigFields, type ModuleConfig } from './config.js'
+import { InstanceBase, InstanceStatus } from '@companion-module/base'
+import { ConfigFields, DEFAULT_PORT, type ModuleConfig } from './config.js'
 import { UpdateVariableDefinitions } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions } from './actions.js'
@@ -29,7 +29,7 @@ import {
 	connectWithTimeout,
 } from './reconnect.js'
 
-export { UpgradeScripts }
+export { ConfigFields, UpgradeScripts }
 
 const FEEDBACK_THOTTLE_MS = 30
 const ROLE_MAP_REFRESH_DEBOUNCE_MS = 1000
@@ -512,11 +512,6 @@ export default class ModuleInstance extends InstanceBase<OcaModuleTypes> {
 			ROLE_MAP_REFRESH_BACKOFF,
 			signal,
 		)
-	}
-
-	// Return config fields for web config
-	public getConfigFields(): SomeCompanionConfigField[] {
-		return GetConfigFields()
 	}
 
 	private async updateActions(): Promise<void> {
