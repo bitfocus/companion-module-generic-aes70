@@ -10,7 +10,15 @@ import type ModuleInstance from '../main.js'
 import type { OcaModuleTypes } from '../types.js'
 import { OCA_CLASS_NAMES } from '../consts/aes70-constants.js'
 import { ocaClassNameToLabel } from '../utils.js'
-import { activeOverrides, classGroups, labelElements, type ActiveColors } from './consts.js'
+import {
+	activeOverrides,
+	classGroups,
+	labelElements,
+	pressActionVariable,
+	pressedValue,
+	type ActiveColors,
+	type PressLabels,
+} from './consts.js'
 
 /** The classes with toggle presets. Add a class here and to TOGGLE_CLASSES to give it presets. */
 export type ToggleClassName =
@@ -42,6 +50,8 @@ export type ToggleClass = {
 	/** The button's local variable, holding the property's current value from a Get Property feedback. */
 	readonly variableName: string
 	readonly activeColors: ActiveColors
+	/** What setting the active value, and the other one, are called. Turning on and off if left out. */
+	readonly pressLabels?: PressLabels
 } & (({ readonly kind: 'enum' } & ToggleValues<number>) | ({ readonly kind: 'boolean' } & ToggleValues<boolean>))
 
 export const TOGGLE_CLASSES: readonly ToggleClass[] = [
@@ -54,6 +64,7 @@ export const TOGGLE_CLASSES: readonly ToggleClass[] = [
 		otherValue: OcaMuteState.Unmuted.valueOf(),
 		activeValue: OcaMuteState.Muted.valueOf(),
 		activeColors: { background: combineRgb(255, 0, 0) },
+		pressLabels: { on: 'Mute', off: 'Unmute' },
 	},
 	{
 		className: OCA_CLASS_NAMES.OcaPolarity,
@@ -65,6 +76,7 @@ export const TOGGLE_CLASSES: readonly ToggleClass[] = [
 		activeValue: OcaPolarityState.Inverted.valueOf(),
 		// White text is unreadable on amber
 		activeColors: { background: combineRgb(255, 191, 0), text: combineRgb(0, 0, 0) },
+		pressLabels: { on: 'Invert', off: 'Set to normal' },
 	},
 	{
 		className: OCA_CLASS_NAMES.OcaBooleanActuator,
@@ -88,9 +100,12 @@ export const TOGGLE_CLASSES: readonly ToggleClass[] = [
 	},
 ]
 
-/** A button for the object at `rolePath`, labelled with its role path, that toggles the property and shows its state. */
+/**
+ * A button for the object at `rolePath`, labelled with its role path, that toggles the property and shows its
+ * state. Its `press_action` can make a press only ever set one of the two values instead.
+ */
 function togglePreset(toggle: ToggleClass, rolePath: string): CompanionLayeredButtonPresetDefinition<OcaModuleTypes> {
-	const { className, property, variableName, safeValue, otherValue } = toggle
+	const { className, property, variableName, safeValue, otherValue, activeValue } = toggle
 	const current = `$(local:${variableName})`
 	return {
 		type: 'layered',
@@ -106,7 +121,11 @@ function togglePreset(toggle: ToggleClass, rolePath: string): CompanionLayeredBu
 							property,
 							[`value_${property}`]: {
 								isExpression: true,
-								value: `${current} == ${safeValue} ? ${otherValue} : ${safeValue}`,
+								value: pressedValue<number | boolean>(current, {
+									on: activeValue,
+									off: activeValue === safeValue ? otherValue : safeValue,
+									safe: safeValue,
+								}),
 							},
 						},
 					},
@@ -117,11 +136,12 @@ function togglePreset(toggle: ToggleClass, rolePath: string): CompanionLayeredBu
 		feedbacks: [
 			{
 				feedbackId: 'internal:checkExpression',
-				options: { expression: `${current} == ${toggle.activeValue}` },
+				options: { expression: `${current} == ${activeValue}` },
 				styleOverrides: activeOverrides(toggle.activeColors),
 			},
 		],
 		localVariables: [
+			pressActionVariable(toggle.pressLabels),
 			{
 				variableType: 'feedback',
 				variableName,

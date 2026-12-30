@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { ParseExpression, ResolveExpression } from '@companion-app/expressions'
 import type { CompanionPresetLocalVariableInputField, CompanionSimplePresetLocalVariable } from '@companion-module/base'
 import {
 	DEFAULT_STEPS,
@@ -17,21 +16,9 @@ import { ROTARY_CLASSES } from '../../presets/rotaries.js'
 import { SIGNAL_GENERATOR_CLASSES } from '../../presets/signalGenerators.js'
 import * as ControlClasses from 'aes70/src/controller/ControlClasses.js'
 import { OcaClassicalFilterShape } from 'aes70/src/types/OcaClassicalFilterShape.js'
-import { makeHarness, makeObject } from './helpers.js'
+import { makeHarness, makeObject, resolveExpression } from './helpers.js'
 
 type SimpleValue = CompanionSimplePresetLocalVariable['startupValue']
-
-/** Resolves `expression` with Companion's own engine, given the options Companion passes it. */
-function resolve(expression: string, variables: Record<string, unknown>): unknown {
-	return ResolveExpression(ParseExpression(expression), {
-		getVariableValue: (label: string, name?: string) =>
-			variables[name === undefined ? label : `${label}:${name}`] as SimpleValue,
-		parseVariables: null,
-		unknownVariableValue: '$NA',
-		processTemplateEscapes: false,
-		stringConcatenation: false,
-	})
-}
 
 function simpleVariables(steps: StepSettings): CompanionSimplePresetLocalVariable[] {
 	return stepVariables(steps).filter((variable) => variable.variableType === 'simple')
@@ -47,7 +34,7 @@ function turn(
 ): unknown {
 	const [v, lowest, highest] = [0, 1, 2].map((index) => `$(local:range).values[${index}]`)
 	const stepped = steppedValue(steps, v, direction, lowest, highest)
-	return resolve(direction === 'up' ? `min(${highest}, ${stepped})` : `max(${lowest}, ${stepped})`, {
+	return resolveExpression(direction === 'up' ? `min(${highest}, ${stepped})` : `max(${lowest}, ${stepped})`, {
 		'this:active': held,
 		'local:range': { values: [value, min, max] },
 		...Object.fromEntries(simpleVariables(steps).map((v) => [`local:${v.variableName}`, v.startupValue])),

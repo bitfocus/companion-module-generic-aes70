@@ -60,14 +60,15 @@ Most dials take finer steps while held pressed as you turn them.
 
 As a generic module, some fine tuning is to be expected. Most of it is done with each button's local variables. When a preset is placed as a linked button, they are offered as preset variables, with a list or a number field to set each one. The exception is a switch dial's `step_size`, which is always one position:
 
-| Local variable        | On                                                       | What it sets                                                                                            | Default                       |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `step_size`           | Dials that step by a fixed amount, such as gain          | How far each detent moves the value. Holding the dial takes a tenth of that. Zero or less does nothing. | 1, or 10 on integer actuators |
-| `step_divisions`      | Frequency, time and ratio dials                          | How many detents make a doubling, so 3 steps a frequency by a third of an octave.                       | 3                             |
-| `step_divisions_fine` | Frequency, time and ratio dials, while held              | The same, while the dial is held.                                                                       | 24                            |
-| `range_divisions`     | Filter width and delay dials                             | How many detents cross the whole range the device reports. Holding the dial takes ten times as many.    | 25                            |
-| `max_value`           | Buttons that step through a list, such as a filter shape | The last value the dial steps to. Lower it where a device supports fewer values than AES70 defines.     | The last value in the list    |
-| `meter_min`           | Level meters                                             | The bottom of the bar, in dB. The device's own minimum is used where it is higher.                      | -60                           |
+| Local variable        | On                                                       | What it sets                                                                                                                             | Default                       |
+| --------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `press_action`        | Toggles, and buttons that turn a setting on or off       | What a press does: `toggle`, only turn `on` or only turn `off`. On is the state that lights the button, so `on` mutes and `off` unmutes. | `toggle`                      |
+| `step_size`           | Dials that step by a fixed amount, such as gain          | How far each detent moves the value. Holding the dial takes a tenth of that. Zero or less does nothing.                                  | 1, or 10 on integer actuators |
+| `step_divisions`      | Frequency, time and ratio dials                          | How many detents make a doubling, so 3 steps a frequency by a third of an octave.                                                        | 3                             |
+| `step_divisions_fine` | Frequency, time and ratio dials, while held              | The same, while the dial is held.                                                                                                        | 24                            |
+| `range_divisions`     | Filter width and delay dials                             | How many detents cross the whole range the device reports. Holding the dial takes ten times as many.                                     | 25                            |
+| `max_value`           | Buttons that step through a list, such as a filter shape | The last value the dial steps to. Lower it where a device supports fewer values than AES70 defines.                                      | The last value in the list    |
+| `meter_min`           | Level meters                                             | The bottom of the bar, in dB. The device's own minimum is used where it is higher.                                                       | -60                           |
 
 #### Graphics elements
 

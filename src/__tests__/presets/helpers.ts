@@ -1,9 +1,11 @@
+import { ParseExpression, ResolveExpression } from '@companion-app/expressions'
 import { expect, vi, type Mock } from 'vitest'
 import type {
 	CompanionActionDefinitions,
 	CompanionFeedbackDefinitions,
 	CompanionPresetDefinitions,
 	CompanionPresetSection,
+	CompanionVariableValue,
 } from '@companion-module/base'
 import {
 	OcaAudioLevelSensor,
@@ -214,4 +216,16 @@ export function expectOptionsOffered(definition: DefinitionShape | undefined, op
 
 function isExpression(value: unknown): value is { isExpression: true; value: string } {
 	return typeof value === 'object' && value !== null && (value as { isExpression?: unknown }).isExpression === true
+}
+
+/** Resolves `expression` with Companion's own engine, given the options Companion passes it. */
+export function resolveExpression(expression: string, variables: Record<string, unknown>): unknown {
+	return ResolveExpression(ParseExpression(expression), {
+		getVariableValue: (label: string, name?: string) =>
+			variables[name === undefined ? label : `${label}:${name}`] as CompanionVariableValue,
+		parseVariables: null,
+		unknownVariableValue: '$NA',
+		processTemplateEscapes: false,
+		stringConcatenation: false,
+	})
 }

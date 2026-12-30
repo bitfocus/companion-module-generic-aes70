@@ -5,9 +5,28 @@ import {
 	makeHarness,
 	mute,
 	polarity,
+	resolveExpression,
+	type PresetEntry,
 	type PresetHarness,
 	type RoleMap,
 } from './helpers.js'
+import { makeNamFilterParametric } from '../fakeControlObjects.js'
+
+/** The variable saying what a press does, with the words the property uses for on and off. */
+const pressAction = (on: string, off: string): unknown => ({
+	variableType: 'simple',
+	variableName: 'press_action',
+	startupValue: 'toggle',
+	input: {
+		type: 'dropdown',
+		label: 'When pressed',
+		choices: [
+			{ id: 'toggle', label: 'Toggle' },
+			{ id: 'on', label: on },
+			{ id: 'off', label: off },
+		],
+	},
+})
 
 describe('toggle presets', () => {
 	let ctx: PresetHarness
@@ -37,7 +56,11 @@ describe('toggle presets', () => {
 								objectId: 'AMP/CH0/MUTE',
 								property: 'State',
 								// Muted (1) becomes Unmuted (2); anything else, including not yet known, becomes Muted
-								value_State: { isExpression: true, value: '$(local:mute) == 1 ? 2 : 1' },
+								value_State: {
+									isExpression: true,
+									value:
+										"$(local:press_action) == 'on' ? 1 : $(local:press_action) == 'off' ? 2 : $(local:mute) == 1 ? 2 : 1",
+								},
 							},
 						},
 					],
@@ -54,6 +77,7 @@ describe('toggle presets', () => {
 				},
 			],
 			localVariables: [
+				pressAction('Mute', 'Unmute'),
 				{
 					variableType: 'feedback',
 					variableName: 'mute',
@@ -76,7 +100,11 @@ describe('toggle presets', () => {
 				options: {
 					objectId: 'AMP/CH0/POLARITY',
 					property: 'State',
-					value_State: { isExpression: true, value: '$(local:polarity) == 1 ? 2 : 1' },
+					value_State: {
+						isExpression: true,
+						value:
+							"$(local:press_action) == 'on' ? 2 : $(local:press_action) == 'off' ? 1 : $(local:polarity) == 1 ? 2 : 1",
+					},
 				},
 			},
 		])
@@ -91,6 +119,7 @@ describe('toggle presets', () => {
 			},
 		])
 		expect(preset.localVariables).toEqual([
+			pressAction('Invert', 'Set to normal'),
 			{
 				variableType: 'feedback',
 				variableName: 'polarity',
@@ -116,7 +145,11 @@ describe('toggle presets', () => {
 				options: {
 					objectId: 'MIC/PH',
 					property: 'Setting',
-					value_Setting: { isExpression: true, value: '$(local:setting) == false ? true : false' },
+					value_Setting: {
+						isExpression: true,
+						value:
+							"$(local:press_action) == 'on' ? true : $(local:press_action) == 'off' ? false : $(local:setting) == false ? true : false",
+					},
 				},
 			},
 		])
@@ -131,6 +164,7 @@ describe('toggle presets', () => {
 		])
 		// A boolean property's feedback has no Enum option
 		expect(preset.localVariables).toEqual([
+			pressAction('Turn on', 'Turn off'),
 			{
 				variableType: 'feedback',
 				variableName: 'setting',
@@ -151,7 +185,11 @@ describe('toggle presets', () => {
 				options: {
 					objectId: 'IDENTIFY',
 					property: 'Active',
-					value_Active: { isExpression: true, value: '$(local:identify) == false ? true : false' },
+					value_Active: {
+						isExpression: true,
+						value:
+							"$(local:press_action) == 'on' ? true : $(local:press_action) == 'off' ? false : $(local:identify) == false ? true : false",
+					},
 				},
 			},
 		])
@@ -165,6 +203,7 @@ describe('toggle presets', () => {
 			},
 		])
 		expect(preset.localVariables).toEqual([
+			pressAction('Turn on', 'Turn off'),
 			{
 				variableType: 'feedback',
 				variableName: 'identify',
@@ -172,5 +211,45 @@ describe('toggle presets', () => {
 				options: { objectId: 'IDENTIFY', property: 'Active', sync: true },
 			},
 		])
+	})
+
+	// On is the value that lights the button: muted, inverted, on, identifying or in circuit
+	it.each([
+		{ id: 'toggle_OcaMute_MUTE', variable: 'mute', on: 1, off: 2, safe: 1 },
+		{ id: 'toggle_OcaPolarity_POLARITY', variable: 'polarity', on: 2, off: 1, safe: 1 },
+		{ id: 'toggle_OcaBooleanActuator_PH', variable: 'setting', on: true, off: false, safe: false },
+		{ id: 'toggle_OcaIdentificationActuator_IDENTIFY', variable: 'identify', on: true, off: false, safe: false },
+		{ id: 'eq_OcaFilterParametric_BQ0_Enabled', variable: 'value', on: true, off: false, safe: false },
+	])('sets what press_action says on $id, or toggles', async ({ id, variable, on, off, safe }) => {
+		const { presets } = await define([
+			['MUTE', mute(1)],
+			['POLARITY', polarity(2)],
+			['PH', booleanActuator(3)],
+			['IDENTIFY', identification(4)],
+			['BQ0', makeNamFilterParametric(5)],
+		])
+		const preset = presets[id]
+		if (preset?.type !== 'layered') throw new Error(`No layered ${id} preset`)
+		const { options } = preset.steps[0]?.down[0] as PresetEntry
+		const set = options[`value_${String(options.property)}`] as { value: string }
+		const press = (action: unknown, current: unknown): unknown =>
+			resolveExpression(set.value, { 'local:press_action': action, [`local:${variable}`]: current })
+		const lit = (current: unknown): unknown => {
+			const { expression } = (preset.feedbacks[0] as PresetEntry).options as { expression: string }
+			return resolveExpression(expression, { [`local:${variable}`]: current })
+		}
+
+		for (const current of [on, off, undefined]) {
+			expect(press('on', current)).toBe(on)
+			expect(press('off', current)).toBe(off)
+		}
+		// Anything else toggles, as a button does before its variable is touched, and picks the safer value
+		// while the current one isn't known
+		for (const action of ['toggle', undefined, 'other']) {
+			expect(press(action, on)).toBe(off)
+			expect(press(action, off)).toBe(on)
+			expect(press(action, undefined)).toBe(safe)
+		}
+		expect([lit(on), lit(off)]).toEqual([true, false])
 	})
 })

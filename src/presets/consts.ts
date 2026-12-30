@@ -8,6 +8,7 @@ import {
 	type CompanionPresetDefinitions,
 	type CompanionPresetFeedbackStyleOverride,
 	type CompanionPresetGroup,
+	type CompanionSimplePresetLocalVariable,
 	type DropdownChoice,
 	type SomeButtonGraphicsElement,
 } from '@companion-module/base'
@@ -110,6 +111,45 @@ export function activeOverrides(colors: ActiveColors): CompanionPresetFeedbackSt
 		// Wrapped, though the type allows a plain value: Companion 5.1 drops overrides that aren't
 		override: { isExpression: false, value: color },
 	}))
+}
+
+/** A toggle button's local variable, saying what a press does. */
+const PRESS_ACTION_VARIABLE = 'press_action'
+/** On is the state the button lights in, so on a mute it is muted. */
+const PRESS_ACTIONS = ['toggle', 'on', 'off'] as const
+type PressAction = (typeof PRESS_ACTIONS)[number]
+
+/** What a button's choices call turning it on and off, where a property has its own words for them. */
+export type PressLabels = Readonly<Record<Exclude<PressAction, 'toggle'>, string>>
+
+/** The local variable that makes a toggle button only ever turn on, or only ever turn off, for the button to carry. */
+export function pressActionVariable(
+	labels: PressLabels = { on: 'Turn on', off: 'Turn off' },
+): CompanionSimplePresetLocalVariable {
+	const choiceLabels: Record<PressAction, string> = { toggle: 'Toggle', ...labels }
+	return {
+		variableType: 'simple',
+		variableName: PRESS_ACTION_VARIABLE,
+		startupValue: PRESS_ACTIONS[0],
+		input: {
+			type: 'dropdown',
+			label: 'When pressed',
+			choices: PRESS_ACTIONS.map((id) => ({ id, label: choiceLabels[id] })),
+		},
+	}
+}
+
+/**
+ * An expression for what a press sets: `on` or `off` where the button's variable asks for one, and
+ * otherwise whichever of the two `current` isn't. That is `safe` until the current value is known.
+ */
+export function pressedValue<T extends number | boolean>(
+	current: string,
+	{ on, off, safe }: { readonly on: T; readonly off: T; readonly safe: T },
+): string {
+	const action = `$(local:${PRESS_ACTION_VARIABLE})`
+	const other = safe === on ? off : on
+	return `${action} == 'on' ? ${on} : ${action} == 'off' ? ${off} : ${current} == ${safe} ? ${other} : ${safe}`
 }
 
 /** What `step_size` is divided by while the dial is held, for fine control. */

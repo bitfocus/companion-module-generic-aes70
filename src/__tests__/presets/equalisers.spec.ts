@@ -63,7 +63,8 @@ describe('equaliser presets', () => {
 		])
 		expect((enabled.steps[0]?.down?.[0] as PresetEntry | undefined)?.options.value_Enabled).toEqual({
 			isExpression: true,
-			value: '$(local:value) == false ? true : false',
+			value:
+				"$(local:press_action) == 'on' ? true : $(local:press_action) == 'off' ? false : $(local:value) == false ? true : false",
 		})
 	})
 

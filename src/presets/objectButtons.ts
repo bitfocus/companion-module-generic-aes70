@@ -17,6 +17,8 @@ import {
 	labelElements,
 	logger,
 	numberWithUnit,
+	pressActionVariable,
+	pressedValue,
 	PROPERTY_LABEL_FONT_SIZE,
 	stepVariables,
 	steppedValue,
@@ -131,7 +133,10 @@ function setTo(
 	}
 }
 
-/** A button that flips an object's boolean property, colouring itself while it is on. */
+/**
+ * A button that flips an object's boolean property, colouring itself while it is on. Its `press_action` can
+ * make a press only ever turn it on, or off, instead.
+ */
 function togglePreset(
 	className: ObjectClassName,
 	rolePath: string,
@@ -144,7 +149,12 @@ function togglePreset(
 		name: `${rolePath} - ${ocaClassNameToLabel(property)}`,
 		elements: labelElements({ isExpression: true, value: objectLabel(entry) }, undefined, PROPERTY_LABEL_FONT_SIZE),
 		// Before the state is known a press turns the filter off, the safer way round
-		steps: [{ down: [setTo(className, rolePath, property, `${current} == false ? true : false`)], up: [] }],
+		steps: [
+			{
+				down: [setTo(className, rolePath, property, pressedValue(current, { on: true, off: false, safe: false }))],
+				up: [],
+			},
+		],
 		feedbacks: [
 			{
 				feedbackId: 'internal:checkExpression',
@@ -153,6 +163,7 @@ function togglePreset(
 			},
 		],
 		localVariables: [
+			pressActionVariable(),
 			{
 				variableType: 'feedback',
 				variableName: VALUE_VARIABLE,
