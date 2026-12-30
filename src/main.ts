@@ -293,6 +293,7 @@ export default class ModuleInstance extends InstanceBase<OcaModuleTypes> {
 		return TCPConnection.connect({
 			host: config.host,
 			port: config.port || DEFAULT_PORT,
+			noDelay: true,
 			batch: this.batchSizeFor(config),
 			connectSignal,
 		})
