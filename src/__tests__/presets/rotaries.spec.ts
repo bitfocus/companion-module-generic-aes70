@@ -17,7 +17,6 @@ import {
 	makeObject,
 	namedSwitch,
 	switchObject,
-	type ControlClass,
 	type DefinitionShape,
 	type PresetEntry,
 	type PresetHarness,
@@ -112,7 +111,7 @@ describe('rotary presets', () => {
 	it('gives every rotary a dial behind its label, drawn with the element its table entry names', async () => {
 		const roleMap = ROTARY_CLASSES.map(({ className, property }, i): [string, OcaRoot] => [
 			`${className}/1`,
-			makeObject(ControlClasses[className] as unknown as ControlClass, i + 1, [
+			makeObject(ControlClasses[className], i + 1, [
 				['Enabled', true],
 				[property, 0],
 			]),
@@ -146,7 +145,7 @@ describe('rotary presets', () => {
 	it('puts a unit after the value only on the rotary classes whose table entry names one', async () => {
 		const roleMap = ROTARY_CLASSES.map(({ className, property }, i): [string, OcaRoot] => [
 			`${className}/1`,
-			makeObject(ControlClasses[className] as unknown as ControlClass, i + 1, [
+			makeObject(ControlClasses[className], i + 1, [
 				['Enabled', true],
 				[property, 0],
 			]),
@@ -368,7 +367,7 @@ describe('rotary presets', () => {
 	it('gives every rotary class a group whose presets its action and feedback can serve', async () => {
 		const roleMap = ROTARY_CLASSES.map(({ className, property }, i): [string, OcaRoot] => [
 			`${className}/1`,
-			makeObject(ControlClasses[className] as unknown as ControlClass, i + 1, [
+			makeObject(ControlClasses[className], i + 1, [
 				['Enabled', true],
 				[property, 0],
 			]),

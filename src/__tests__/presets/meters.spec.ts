@@ -12,7 +12,6 @@ import {
 	makeHarness,
 	makeObject,
 	powerSensor,
-	type ControlClass,
 	type DefinitionShape,
 	type PresetEntry,
 	type PresetHarness,
@@ -153,7 +152,7 @@ describe('meter presets', () => {
 	it('gives every meter class a group, with its own unit and colours, from the property it reads', async () => {
 		const roleMap = METER_CLASSES.map(({ className, property }, i): [string, OcaRoot] => [
 			`${className}/1`,
-			makeObject(ControlClasses[className] as unknown as ControlClass, i + 1, [
+			makeObject(ControlClasses[className], i + 1, [
 				['Enabled', true],
 				[property, 0],
 			]),
